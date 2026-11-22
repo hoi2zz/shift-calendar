@@ -117,14 +117,15 @@ function overlapNightHours(start,end){
  return (Math.max(0,Math.min(b,1440)-Math.max(a,1320))+Math.max(0,Math.min(b,360)-Math.max(a,0)))/60;
 }
 function estimateMonth(){
- const last=new Date(year,month+1,0).getDate();let statutoryDays=0,statutoryAbsence=0,scheduled=0,voluntary=0,training=0,night=0,holidays=0,volHoliday=0,leave=0,volDay=0,volNight=0;
+ const last=new Date(year,month+1,0).getDate();let statutoryDays=0,partialAbsence=0,scheduled=0,voluntary=0,training=0,night=0,holidays=0,volHoliday=0,leave=0,volDay=0,volNight=0;
  for(let d=1;d<=last;d++){
   const date=iso(year,month,d),weekday=new Date(year,month,d).getDay(),holiday=weekday===0||weekday===6||Boolean(holidayNameForDate(date)),workday=weekday!==0&&weekday!==6&&!Boolean(holidayNameForDate(date)),e=profile().events[date],regular=effectiveShift(date),onLeave=e?.type==='leave',halfLeave=e?.type==='halfleave',partial=['late','early','outing'].includes(e?.type),absenceHours=(halfLeave||partial)&&e?.absenceStart&&e?.absenceEnd?Math.max(0,(Number(e.absenceEnd.slice(0,2))*60+Number(e.absenceEnd.slice(3,5))-Number(e.absenceStart.slice(0,2))*60-Number(e.absenceStart.slice(3,5)))/60):0;
   if(workday)statutoryDays++;
   if(onLeave&&teamShift(date)<2)leave++;if(halfLeave&&teamShift(date)<2)leave+=0.5;
-  // On weekdays, approved partial absence reduces both actual duty time and statutory duty time.
-  // This is a provisional estimate; official recognition depends on duty logs and leave rules.
-  if(workday && regular<2 && (halfLeave||partial)) statutoryAbsence+=Math.min(8,absenceHours);
+  // User-defined model: partial absences accumulate as 8h = 1 equivalent day,
+  // but do not reduce the statutory threshold used for overtime.
+  // Actual work hours still decrease. This is NOT a verified payroll rule.
+  if(regular<2 && (halfLeave||partial)) partialAbsence+=absenceHours;
   if(!onLeave&&regular<2){scheduled+=Math.max(0,(regular===0?10.5:14.5)-(holiday&&regular===0?8:0)-(halfLeave||partial?absenceHours:0));if(regular===1){const nightAbsence=(halfLeave||partial)?overlapNightHours(e.absenceStart,e.absenceEnd):0;night+=Math.max(0,8-nightAbsence);}if(holiday&&regular===0)holidays++;}
   if(e?.type==='training')training+=(e.trainingMinutes||0)/60;
   if(e?.type==='volunteer'){
@@ -133,9 +134,18 @@ function estimateMonth(){
    voluntary+=(vn?14.5:10.5)-(holiday&&!vn?8:0);if(vn)night+=8;if(holiday&&!vn){holidays++;volHoliday++;}
   }
  }
- const legal=Math.max(0,(statutoryDays-leave)*8-statutoryAbsence);
- const overtime=Math.max(0,Math.floor(scheduled+voluntary+training-legal));
- return {legal,scheduled,voluntary,training,night,holidays,leave,volDay,volNight,overtime,known:holidaysKnown(year)};
+ const legal=Math.max(0,(statutoryDays-leave)*8);
+ // 2012 manual: basic and volunteer overtime are calculated separately.
+ // The basic-duty deficit cannot offset separately recognized volunteer hours.
+ // Ordinary additional duties (including training) first fill any regular-duty deficit.
+ // Separately recognized volunteer duties are NEVER offset against that deficit.
+ const baseBalance=scheduled-legal;
+ const trainingRecognized=Math.max(0,scheduled+training-legal)-Math.max(0,baseBalance);
+ const trainingAbsorbed=Math.max(0,training-trainingRecognized);
+ const basicOvertime=Math.max(0,baseBalance);
+ const overtime=Math.floor(Math.max(0,basicOvertime+trainingRecognized+voluntary));
+ const equivalentAbsenceDays=partialAbsence/8;
+ return {legal,scheduled,voluntary,training,night,holidays,leave,volDay,volNight,overtime,basicOvertime,partialAbsence,equivalentAbsenceDays,calendarEquivalentDays:last-equivalentAbsenceDays,baseBalance,trainingRecognized,trainingAbsorbed,statutoryDays,known:holidaysKnown(year)};
 }
 function renderPay(){
  const key=`${year}-${String(month+1).padStart(2,'0')}`,v=profile().officialPay[key]||{},rates=payRates[profile().payRank]||payRates['경사'],est=estimateMonth();
@@ -148,7 +158,20 @@ function renderPay(){
  title.textContent=est.known?currency(estimated):'공휴일 자료 확인 필요';el.append(title);
  const sub=document.createElement('p');sub.className='hint';sub.textContent=est.known?'자동 예상액 · 실제 지급 확정액 아님':'공휴일 데이터를 불러오지 못해 자동 예상액을 표시하지 않습니다.';el.append(sub);
  const breakdown=document.createElement('div');breakdown.className='pay-facts';breakdown.textContent=`예상 인정시간 · 시간외 ${est.overtime}시간 / 야간 ${est.night}시간 / 휴일 ${est.holidays}일`;el.append(breakdown);
- const note=document.createElement('p');note.className='hint';note.textContent=`법정근무 ${est.legal}시간 · 실제 예정근무 ${est.scheduled}시간 · 자원 ${est.voluntary}시간 · 교육 ${est.training}시간 · 연가 ${est.leave}일 (주간 자원 ${est.volDay}회 / 야간 자원 ${est.volNight}회). 야간 정규·자원근무 모두 14시간 30분을 가정하며 휴일 주간 자원근무 1일당 8시간을 시간외에서 제외합니다. 교육 인정시간은 직접 입력하며 기존 근무에 추가됩니다. 휴게·휴일 인정 및 공휴일은 반드시 공식 내역서와 대조하세요.`;el.append(note);
+ const absence=document.createElement('div');absence.className='pay-facts';absence.textContent=`부분 근무상황 ${est.partialAbsence}시간 = ${Number(est.equivalentAbsenceDays.toFixed(3))}일 환산(8시간=1일) · 달력일 ${new Date(year,month+1,0).getDate()}일 기준 환산 ${Number(est.calendarEquivalentDays.toFixed(3))}일 · 기본 초과 ${est.basicOvertime}시간`;el.append(absence);
+ const advice=document.createElement('section');advice.className='month-advice';
+ const adviceTitle=document.createElement('h4');adviceTitle.textContent=est.baseBalance<0?'이번 달은 마이너스달':est.baseBalance>0?'이번 달은 플러스달':'이번 달은 기준시간 일치';advice.append(adviceTitle);
+ const balance=document.createElement('p');balance.textContent=`기본근무 ${est.scheduled}시간 − 법정근무 ${est.legal}시간 = ${est.baseBalance>0?'+':''}${Number(est.baseBalance.toFixed(2))}시간 · 월 법정근무일수 ${est.statutoryDays}일`;advice.append(balance);
+ const train=document.createElement('p');train.textContent=`교육 ${est.training}시간 중 예상 초과 인정 ${Number(est.trainingRecognized.toFixed(2))}시간 / 기본근무 부족분 충당 ${Number(est.trainingAbsorbed.toFixed(2))}시간. 자원근무 ${est.voluntary}시간은 부족분과 상계하지 않습니다.`;advice.append(train);
+ const tip=document.createElement('p');tip.textContent=est.baseBalance<0?'교육은 기본근무 부족분을 먼저 채울 수 있습니다. 연가·교육·자원근무 날짜를 변경하면 예상 수당을 다시 확인하세요.':'추가 교육시간이 시간외수당으로 이어질 수 있습니다. 연가를 사용하면 기본근무 초과분이 줄어들 수 있으므로 확인하세요.';advice.append(tip);
+ const minimum=document.createElement('p');minimum.className='hint';minimum.textContent='법정근무일수는 해당 월의 기준일수이며 개인별 최저 출근일수나 연가 사용 한도가 아닙니다. 연가를 몇 일 이상 쓰면 반드시 손해라는 일률적인 기준은 적용하지 않습니다.';advice.append(minimum);
+ const simulator=document.createElement('div');simulator.className='pay-simulator';
+ const simTitle=document.createElement('strong');simTitle.textContent='근무상황 변경 전 예상 비교';simulator.append(simTitle);
+ const simNote=document.createElement('p');simNote.className='hint';simNote.textContent='단순 시뮬레이션: 현재 기본근무를 8시간 줄이거나, 교육을 8시간 추가하는 경우. 자원근무는 그대로 유지하며 실제 입력 일정은 변경하지 않습니다.';simulator.append(simNote);
+ const overtimeFor=(b,t)=>Math.floor(Math.max(0,Math.max(0,b-est.legal+t)+est.voluntary));
+ const simLeave=overtimeFor(est.scheduled-8,est.training),simTraining=overtimeFor(est.scheduled,est.training+8);
+ const simText=document.createElement('p');simText.textContent=`현재 ${est.overtime}시간 → 기본근무 8시간 감소 시 ${simLeave}시간 (${simLeave-est.overtime}시간) / 교육 8시간 추가 시 ${simTraining}시간 (+${simTraining-est.overtime}시간)`;simulator.append(simText);advice.append(simulator);el.append(advice);
+ const note=document.createElement('p');note.className='hint';note.textContent=`법정근무 ${est.legal}시간 · 실제 예정근무 ${est.scheduled}시간 · 자원 ${est.voluntary}시간 · 교육 ${est.training}시간 · 연가 ${est.leave}일 (주간 자원 ${est.volDay}회 / 야간 자원 ${est.volNight}회). 야간 정규·자원근무 모두 14시간 30분을 가정하며 휴일 주간 자원근무 1일당 8시간을 시간외에서 제외합니다. 교육시간은 기본근무 부족분을 먼저 충당한 후 초과분만 인정하는 잠정 모델입니다. 지각·조퇴·외출 등은 8시간=1일로 누적 표시하되, 이번 사용자 가정에서는 기본근무 부족분을 자원근무에서 차감하지 않습니다. 환산 일수는 실제 출근일수나 법정 최저근무일수 판정이 아닙니다. 휴게·휴일 인정 및 공휴일은 반드시 공식 내역서와 대조하세요.`;el.append(note);
  if(hasAll){const actual=won(v.ot*rates[0])+won(v.night*rates[1])+won(v.holiday*rates[2]);const comp=document.createElement('div');comp.className='pay-actual';comp.textContent=`공식 실적 기준 ${currency(actual)} · 시간외 ${v.ot}시간 / 야간 ${v.night}시간 / 휴일 ${v.holiday}일`;el.append(comp);}
 }
 $('payRank').addEventListener('change',()=>{profile().payRank=$('payRank').value;persist();renderPay();});

@@ -239,3 +239,7 @@ html,body{min-height:100%}
 .event-choice input{width:18px;height:18px;flex:none;margin:0;accent-color:#347be4;padding:0}
 .clear-event{display:block;margin:10px 0 0 auto;padding:8px 9px;border:0;background:transparent;color:#64748b;text-decoration:underline;font-size:12px;cursor:pointer}
 .event-choice-wrap[hidden],.clear-event[hidden]{display:none!important}
+
+/* v4.4: month-level guidance and non-destructive scenario comparison */
+.month-advice{margin-top:14px;padding:16px;border:1px solid #cbd6e4;border-radius:15px;background:#f8fafc;color:#20344d;line-height:1.65}
+.month-advice h4{font-size:1.1rem;margin:0 0 8px}.month-advice p{margin:8px 0}.pay-simulator{border-top:1px solid #dce3ec;margin-top:12px;padding-top:12px}.pay-simulator strong{font-weight:750}
