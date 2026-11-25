@@ -289,3 +289,15 @@ html,body{min-height:100%}
   .view-tabs {gap:4px !important;padding-left:6px;padding-right:6px;}
   .view-tab {font-size:12px;padding-left:0;padding-right:0;}
 }
+
+/* v4.8: calendar fills the usable viewport; other tabs retain scroll clearance. */
+.app:has(#calendarPanel:not([hidden])) {
+  padding-bottom:calc(73px + env(safe-area-inset-bottom,0px)) !important;
+  min-height:100vh;
+  min-height:100dvh;
+}
+#calendarPanel:not([hidden]) {flex:1 0 auto;}
+#calendar {flex:1 0 auto;grid-auto-rows:minmax(78px,1fr);}
+#calendar .cell {min-height:78px;}
+#shareCalendar {margin-bottom:0;}
+@media(max-height:650px){#calendar{grid-auto-rows:minmax(72px,1fr)}#calendar .cell{min-height:72px}}
