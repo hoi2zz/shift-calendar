@@ -244,15 +244,31 @@ if ('serviceWorker' in navigator) {
 render();
 
 // v2.7: tabs change presentation only; all team data and pay calculations stay unchanged.
+let colleagueMode='all';
+function renderColleague(){
+ $('colleagueMonth').textContent=`${year}년 ${month+1}월`;
+ const own=state.viewTeam, count=new Date(year,month+1,0).getDate();
+ $('colleagueOwn').textContent=`우리 팀 · ${own}팀`;
+ const root=$('colleagueContent');root.replaceChildren();
+ const make=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
+ const dateLabel=d=>`${d}일 (${['일','월','화','수','목','금','토'][new Date(year,month,d).getDay()]})`;
+ const shiftAt=(d,t)=>teamShift(iso(year,month,d),t);
+ if(colleagueMode==='all'){
+  const table=make('table','colleague-table'), head=make('thead'), hr=make('tr');hr.append(make('th','','날짜'));
+  for(let t=1;t<=4;t++){const th=make('th',t===own?'own-col':'',`${t}팀`);th.scope='col';hr.append(th);}head.append(hr);table.append(head);
+  const body=make('tbody');for(let d=1;d<=count;d++){const tr=make('tr');const th=make('th',iso(year,month,d)===today?'colleague-today':'',dateLabel(d));th.scope='row';tr.append(th);for(let t=1;t<=4;t++){const s=shiftAt(d,t),td=make('td',t===own?'own-col':s>=2&&shiftAt(d,own)>=2?'shared-col':'');const badge=make('span',`colleague-shift ${classes[s]}`,symbols[s]);badge.setAttribute('aria-label',names[s]);td.append(badge);tr.append(td);}body.append(tr);}table.append(body);root.append(table);
+ }else{
+  for(let t=1;t<=4;t++){if(t===own)continue;const dates=[];for(let d=1;d<=count;d++)if(shiftAt(d,own)>=2&&shiftAt(d,t)>=2)dates.push(d);const card=make('section','colleague-card');card.append(make('h4','',`${t}팀 · ${dates.length}일`));const grid=make('div','colleague-dates');for(const d of dates){const item=make('div','colleague-date');item.append(make('strong','',dateLabel(d)),make('small','',`${own}팀 ${symbols[shiftAt(d,own)]} / ${t}팀 ${symbols[shiftAt(d,t)]}`));grid.append(item);}if(!dates.length)grid.append(make('p','hint','정규 편성상 함께 쉬는 날이 없습니다.'));card.append(grid);root.append(card);}
+ }
+}
 function switchView(view){
- const calendar=view==='calendar';
- $('calendarPanel').hidden=!calendar; $('payPanel').hidden=calendar;
- $('calendarTab').classList.toggle('active',calendar); $('payTab').classList.toggle('active',!calendar);
- $('calendarTab').setAttribute('aria-selected',String(calendar)); $('payTab').setAttribute('aria-selected',String(!calendar));
+ for(const v of ['calendar','pay','colleague','board']){const active=v===view;$(v+'Panel').hidden=!active;$(v+'Tab').classList.toggle('active',active);$(v+'Tab').setAttribute('aria-selected',String(active));}
+ if(view==='colleague')renderColleague();
  window.scrollTo({top:0,behavior:'instant'});
 }
-$('calendarTab').addEventListener('click',()=>switchView('calendar'));
-$('payTab').addEventListener('click',()=>switchView('pay'));
+for(const v of ['calendar','pay','colleague','board'])$(v+'Tab').addEventListener('click',()=>switchView(v));
+for(const [id,delta] of [['colleaguePrev',-1],['colleagueNext',1]])$(id).addEventListener('click',()=>{moveMonth(delta);renderColleague();});
+for(const [id,mode] of [['colleagueAll','all'],['colleagueRest','rest']])$(id).addEventListener('click',()=>{colleagueMode=mode;$('colleagueAll').setAttribute('aria-pressed',String(mode==='all'));$('colleagueRest').setAttribute('aria-pressed',String(mode==='rest'));renderColleague();});
 switchView('calendar');
 ensureHolidayYear(year);
 

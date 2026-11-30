@@ -15,8 +15,7 @@ async function refresh(){if(loading)return;loading=true;const list=$('boardList'
  list.append(card);}}
  catch(e){list.replaceChildren(element('p','hint','게시판을 불러오지 못했습니다. Firebase 설정과 Firestore 규칙을 확인해 주세요. ('+e.code+')'));}
  finally{loading=false;}}
-$('boardTab').addEventListener('click',()=>{for(const id of ['calendarPanel','payPanel'])$(id).hidden=true;$('boardPanel').hidden=false;for(const id of ['calendarTab','payTab']){$(id).classList.remove('active');$(id).setAttribute('aria-selected','false');}$('boardTab').classList.add('active');$('boardTab').setAttribute('aria-selected','true');refresh();});
-for(const id of ['calendarTab','payTab'])$(id).addEventListener('click',()=>{$('boardPanel').hidden=true;$('boardTab').classList.remove('active');$('boardTab').setAttribute('aria-selected','false');});
+$('boardTab').addEventListener('click',()=>refresh());
 $('boardRefresh').addEventListener('click',refresh);
 $('boardSubmit').addEventListener('click',async()=>{const title=$('boardTitle').value.trim(),body=$('boardBody').value.trim(),category=$('boardCategory').value;if(title.length<3||body.length<5){status('제목은 3자 이상, 내용은 5자 이상 입력해 주세요.');return;}if(!confirm('게시글과 내용이 모든 사용자에게 공개됩니다. 개인정보가 없는지 확인했나요?'))return;const btn=$('boardSubmit');btn.disabled=true;status('게시글 등록 중…');try{await ensureAnonymous();await addDoc(collection(db,'posts'),{title,body,category,status:'접수',authorUid:auth.currentUser.uid,createdAt:serverTimestamp()});$('boardTitle').value='';$('boardBody').value='';status('게시글이 등록되었습니다.');await refresh();}catch(e){status('등록 실패: '+e.code+' · Firebase 설정을 확인해 주세요.');}finally{btn.disabled=false;}});
 $('boardAdminLogin').addEventListener('click',async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());await refresh();}catch(e){$('boardAdminStatus').textContent='관리자 로그인 실패: '+e.code;}});
