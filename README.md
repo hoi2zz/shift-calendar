@@ -46,3 +46,6 @@ Uniform seven-column weeks; blank cells omitted, single task tile, aligned conti
 
 ## v5.4
 - 주별 가로 구분선, 단일 빈칸 할 일, 상단 공유 버튼, 화면 높이 기반 달력. 기간 막대는 최대 두 줄 표시하며 전체 일정은 날짜 상세에서 확인.
+
+## v5.5
+- 상단 안전영역 여백 16px 추가, 메뉴 높이 44px 확보 및 화면 폭별 조정.

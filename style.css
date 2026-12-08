@@ -380,3 +380,31 @@ body.calendar-view .app{height:100dvh;min-height:0;padding-top:max(4px,env(safe-
 #calendar .calendar-week .todo-tile{min-height:0;max-height:100%;width:calc(100% - 4px);justify-self:center;gap:2px;font-size:11px;}
 #todoFallback:not([hidden]){flex:none;margin:2px 0;padding:3px;font-size:11px;}
 @media(max-height:700px){#calendar .calendar-week .cell .dot{width:20px;height:20px;font-size:12px;}#calendar .calendar-week .cell .num{font-size:11px;}#calendar .calendar-week .cell:not(.todo-tile){gap:0;padding-top:1px;}}
+
+/* v5.5: keep the toolbar clear of iOS status/browser overlays. */
+body.calendar-view .app {
+  padding-top:calc(env(safe-area-inset-top, 0px) + 16px);
+}
+#calendarPanel .monthbar {
+  position:relative; z-index:3; isolation:isolate;
+  background:#fff; flex:0 0 auto; min-height:44px;
+  gap:3px; margin-bottom:8px; padding:0;
+  filter:none; -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+#calendarPanel .monthbar button {
+  flex:0 0 44px; width:44px; height:44px; padding:0;
+  touch-action:manipulation; line-height:1;
+}
+#calendarPanel .month-team {flex:1 1 auto; justify-content:center; gap:4px;}
+#calendarPanel .month-team h2 {font-size:clamp(15px,4vw,22px); color:#192942; font-weight:800;}
+#calendarPanel .month-team select {min-height:44px; font-size:14px; padding:4px 2px; touch-action:manipulation;}
+@media(max-width:440px) {
+  #calendarPanel .monthbar button {flex-basis:36px;width:36px;}
+  #calendarPanel .month-team h2 {font-size:clamp(13px,3.8vw,17px);}
+  #calendarPanel .month-team select {font-size:12px;}
+}
+@media(max-width:350px) {
+  #calendarPanel .monthbar {gap:2px;}
+  #calendarPanel .monthbar button {flex-basis:30px;width:30px;}
+  #calendarPanel .month-team {gap:2px;}
+}
