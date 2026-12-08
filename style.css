@@ -354,3 +354,29 @@ html,body{min-height:100%}
 #calendar .calendar-week .cell.today{box-shadow:inset 0 0 0 2px #df3b3b;}
 #calendar .calendar-week .todo-tile,#todoFallback{background:#f1f3f5;color:#344054;border:1px solid #dce1e6;border-radius:6px;}
 #calendar .weekly-range{background:#b5efdf;color:#065f46;border-radius:3px;left:1px;right:1px;}
+
+/* v5.4: open weekly calendar, viewport-sized rows and toolbar sharing */
+body.calendar-view{height:100dvh;overflow:hidden;overscroll-behavior:none;}
+body.calendar-view .app{height:100dvh;min-height:0;padding-top:max(4px,env(safe-area-inset-top,0px));padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))!important;overflow:hidden;}
+#calendarPanel:not([hidden]){flex:1 1 0;min-height:0;padding:5px 3px 2px;margin-top:0;overflow:hidden;box-shadow:none;border:0;border-radius:0;}
+#calendarPanel .monthbar{flex:none;gap:3px;margin-bottom:6px;}
+#calendarPanel .month-team{gap:3px;min-width:0;}
+#calendarPanel .month-team h2{font-size:clamp(13px,3.7vw,22px);letter-spacing:-.7px;}
+#calendarPanel .month-team select{min-width:0;width:auto;padding:5px 2px;font-size:12px;}
+#calendarPanel .monthbar button{width:28px;height:33px;}
+#calendarPanel #shareCalendar{margin:0;padding:0;display:grid;place-items:center;color:#172b4d;}
+#calendarPanel .weekdays{flex:none;margin-bottom:3px;}
+#calendar{flex:1 1 0;min-height:0;grid-auto-rows:minmax(0,1fr);overflow:hidden;}
+#calendar .calendar-week{grid-template-rows:minmax(0,1fr);border-top:1px solid #dce2e9;overflow:hidden;}
+#calendar .calendar-week:last-child{border-bottom:1px solid #dce2e9;}
+#calendar .calendar-week .cell:not(.todo-tile){min-height:0;min-width:0;box-shadow:none;background:transparent;gap:1px;padding:3px 1px calc(2px + var(--range-space,0px));}
+#calendar .calendar-week .cell.selected:not(.today){background:#edf3fa;box-shadow:inset 0 0 0 1px #9db7d4;}
+#calendar .calendar-week .cell.today{box-shadow:inset 0 0 0 2px #df3b3b;}
+#calendar .calendar-week .cell .dot{width:clamp(20px,3.8dvh,34px);height:clamp(20px,3.8dvh,34px);min-height:0;flex:none;}
+#calendar .calendar-week .cell .dot.off,#calendar .calendar-week .cell .dot.rest{min-height:0;}
+#calendar .calendar-week .cell .num{font-size:clamp(11px,1.9dvh,16px);line-height:1.1;}
+#calendar .calendar-week .cell .calendar-memo,#calendar .calendar-week .cell .event-tag,#calendar .calendar-week .cell .holiday-label{font-size:clamp(8px,1.45dvh,11px);line-height:1.1;margin:0;}
+#calendar .weekly-range{height:13px;line-height:13px;font-size:9px;}
+#calendar .calendar-week .todo-tile{min-height:0;max-height:100%;width:calc(100% - 4px);justify-self:center;gap:2px;font-size:11px;}
+#todoFallback:not([hidden]){flex:none;margin:2px 0;padding:3px;font-size:11px;}
+@media(max-height:700px){#calendar .calendar-week .cell .dot{width:20px;height:20px;font-size:12px;}#calendar .calendar-week .cell .num{font-size:11px;}#calendar .calendar-week .cell:not(.todo-tile){gap:0;padding-top:1px;}}
