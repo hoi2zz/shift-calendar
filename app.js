@@ -90,17 +90,29 @@ function render(){
  $('teamSelect').value=String(state.viewTeam);$('payTeamLabel').textContent=`(${state.viewTeam}팀 기준)`;
  $('teamHint').textContent=`${state.viewTeam}팀 · 이 팀의 일정·메모·예상 수당을 별도로 관리합니다. (기기별 저장)`;
  const grid=$('calendar');$('todoFallback').hidden=false;grid.replaceChildren();const start=new Date(year,month,1).getDay(),count=new Date(year,month+1,0).getDate();
- for(let i=0;i<Math.ceil((start+count)/7)*7;i++){
-  const d=i-start+1;if(d<1||d>count){const blank=document.createElement('div');blank.className='cell blank';if(i===0||i===start+count){const b=document.createElement('button');b.type='button';b.className='todo-tile';b.textContent='✓ 할 일 '+todoItems().filter(t=>!t.done).length;b.onclick=openTodos;blank.append(b);$('todoFallback').hidden=true;}grid.append(blank);continue;}
+ const total=Math.ceil((start+count)/7)*7, todoIndex=start>0?0:(start+count<total?start+count:-1);
+ let row;
+ const weeks=[];
+ for(let i=0;i<total;i++){
+  if(i%7===0){row=document.createElement('div');row.className='calendar-week';weeks.push(row);grid.append(row);}
+  const d=i-start+1;
+  if(d<1||d>count){if(i===todoIndex){const b=document.createElement('button');b.type='button';b.className='cell todo-tile';b.style.gridColumn=`${i%7+1} / span ${i<start?start:total-i}`;const label=document.createElement('span');label.textContent='할 일';const number=document.createElement('span');number.className='todo-count';number.textContent=todoItems().filter(t=>!t.done).length+'개';b.append(label,number);b.onclick=openTodos;row.append(b);$('todoFallback').hidden=true;}continue;}
   const date=iso(year,month,d),s=effectiveShift(date),event=profile().events[date],btn=document.createElement('button');btn.type='button';btn.className=`cell ${i%7===0?'sunday':i%7===6?'saturday':''} ${selected===date?'selected':''} ${today===date?'today':''}`;
   const n=document.createElement('span');n.className='num';n.textContent=d;const holidayName=holidayNameForDate(date);if(holidayName){btn.classList.add('public-holiday');btn.title=holidayName;}
   const badge=document.createElement('span');const volunteerOff=event?.type==='volunteer'&&s>=2;badge.className=volunteerOff?'dot volunteer-badge':`dot ${classes[s]}`;badge.textContent=volunteerOff?'자':symbols[s];btn.append(n,badge);if(holidayName){const h=document.createElement('span');h.className='holiday-label';h.textContent=holidayName;btn.append(h);}
   const lines=memoLines(date);for(const line of lines.slice(0,3)){const m=document.createElement('span');m.className='calendar-memo';m.textContent=line;m.title=line;btn.append(m);}if(lines.length>3){const m=document.createElement('span');m.className='calendar-memo';m.textContent=`+${lines.length-3}개`;btn.append(m);}
-  for(const r of rangesAt(date).slice(0,2)){const m=document.createElement('span');m.className='range-strip';m.textContent=r.title;m.title=r.title;btn.append(m);}if(rangesAt(date).length>2){const m=document.createElement('span');m.className='calendar-memo';m.textContent=`기간 +${rangesAt(date).length-2}`;btn.append(m);}
-
   if(event){const tag=document.createElement('span');tag.className=`event-tag ${event.type}`;tag.textContent=event.type==='volunteer'?(event.volunteerShift==='night'?'야간자원':'주간자원'):(eventNames[event.type]||'일정');btn.append(tag);}btn.setAttribute('aria-label',`${date} ${volunteerOff?'자원근무':names[s]}${today===date?' 오늘':''}${holidayName?' '+holidayName:''}${profile().memos[date]?' 메모 있음':''}`);
-  btn.addEventListener('click',()=>{selected=date;render();$('dayDialog').showModal();$('dayDetail').scrollTop=0;$('rangeStart').value=date;$('rangeEnd').value=date;$('personalInput').value='';$('rangeTitle').value='';});grid.append(btn);
+  btn.addEventListener('click',()=>{selected=date;render();$('dayDialog').showModal();$('dayDetail').scrollTop=0;$('rangeStart').value=date;$('rangeEnd').value=date;$('personalInput').value='';$('rangeTitle').value='';});btn.style.gridColumn=String(i%7+1);row.append(btn);
  }
+ // Allocate independent, non-overlapping weekly lanes for continuous period bars.
+ const plans=weeks.map((_,w)=>{
+  const first=Math.max(1,w*7-start+1),last=Math.min(count,w*7+7-start);
+  const from=iso(year,month,first),to=iso(year,month,last),lanes=[];
+  const ranges=(profile().ranges||[]).filter(r=>r.start<=to&&r.end>=from).sort((a,b)=>a.start.localeCompare(b.start)||a.end.localeCompare(b.end));
+  return ranges.map(r=>{const left=r.start<from?first:Number(r.start.slice(-2)),right=r.end>to?last:Number(r.end.slice(-2));const col=(start+left-1)%7,endCol=(start+right-1)%7;let lane=lanes.findIndex(x=>x<col);if(lane<0)lane=lanes.length;lanes[lane]=endCol;return {r,col,endCol,lane};});
+ });
+ const laneCount=Math.max(0,...plans.flat().map(x=>x.lane+1));
+ weeks.forEach((week,w)=>{week.style.setProperty('--range-space',`${laneCount?laneCount*18+4:0}px`);for(const {r,col,endCol,lane} of plans[w]){const bar=document.createElement('span');bar.className='weekly-range';bar.style.gridColumn=`${col+1} / ${endCol+2}`;bar.style.bottom=`${4+(laneCount-1-lane)*18}px`;bar.textContent=r.title;bar.title=r.title;week.append(bar);}});
  renderPay();$('dayDetail').hidden=false;const s=effectiveShift(selected);$('selectedDate').textContent=selected;$('selectedShift').textContent=`${names[s]}${s<2?' 근무':''}`;
 
  $('selectedHours').textContent=s===0?state.dayHours:s===1?state.nightHours:'정규 근무시간 없음';

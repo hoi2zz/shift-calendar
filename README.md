@@ -33,3 +33,13 @@
 
 ## v5.0
 개인 일정 여러 개, 개별 삭제, 기간 일정, 월별 할 일, 고정 닫기 버튼. 기존 메모는 줄 단위로 표시하며 기존 저장 키 유지. 실제 모바일 및 이미지 공유는 추가 검증 필요.
+
+## v5.1
+할 일 단일 표시, 첫/마지막 주 빈칸 제거 및 요일 병기, 날짜 팝업 가로 스크롤 제한. 공유 이미지는 기존 요일 정렬 유지.
+
+## v5.2
+Uniform seven-column weeks; blank cells omitted, single task tile, aligned continuous weekly period bars.
+
+## v5.3
+- 날짜 칸 간격 제거 및 얇은 격자선 적용.
+- 기간 일정 에메랄드, 할 일 회색 및 차콜 글씨.

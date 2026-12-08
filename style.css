@@ -321,3 +321,36 @@ html,body{min-height:100%}
 #calendar .cell.blank:has(.todo-tile){display:flex;justify-content:center;align-items:center;}.todo-tile{width:100%;min-height:44px;border:1px solid #d8c8ed;border-radius:8px;background:#f3ecfa;color:#7540ad;font-size:11px;font-weight:750;white-space:normal;}
 #todoFallback:not([hidden]){display:block;width:100%;margin-top:8px;}#todoFallback[hidden],#memo[hidden]{display:none!important;}
 #calendar .cell{height:auto;overflow:hidden;}
+
+/* v5.1 compact edge weeks and vertical-only day dialog */
+#calendar{grid-template-columns:minmax(0,1fr);}
+#calendar .calendar-week{display:grid;gap:3px;min-width:0;min-height:0;}
+#calendar .calendar-week .cell{min-width:0;width:100%;}
+#calendar .cell-weekday{font-size:.75em;white-space:nowrap;}
+#calendar .todo-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;white-space:nowrap;padding:4px 0;background:#f3ecfa;border:1px solid #d8c8ed;color:#7540ad;font-size:clamp(10px,3vw,14px);}
+#calendar .todo-count{font-size:1.1em;font-weight:800;}
+#dayDialog[open]{width:min(94vw,420px);max-width:calc(100vw - 16px);overflow:hidden;}
+#dayDetail{width:100%;max-width:100%;min-width:0;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior-x:none;}
+#dayDetail *{min-width:0;max-width:100%;}
+#dayDetail input,#dayDetail select,#dayDetail textarea{font-size:16px;}
+#dayDetail input[type=date],#dayDetail input[type=time]{appearance:none;-webkit-appearance:none;min-width:0;}
+#dayDetail .absence-times input{flex:1 1 0;width:0;}
+#dayDetail .personal-row span{overflow-wrap:anywhere;}
+
+/* v5.2: uniform weekday grid and independent period lanes */
+#calendar .calendar-week{position:relative;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:minmax(calc(78px + var(--range-space,0px)),1fr);gap:3px;}
+#calendar .calendar-week .cell{grid-row:1;min-height:calc(78px + var(--range-space,0px));padding-bottom:calc(5px + var(--range-space,0px));border-width:1px;}
+#calendar .calendar-week .cell.selected,#calendar .calendar-week .cell.today{border-width:2px;}
+#calendar .calendar-week .todo-tile{padding:4px;align-self:center;min-height:44px;height:auto;}
+#calendar .weekly-range{grid-row:1;position:absolute;left:2px;right:2px;height:16px;line-height:16px;border-radius:4px;background:#e8d9f8;color:#7540ad;font-size:10px;font-weight:650;text-align:left;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:2;}
+#calendar .calendar-week .cell .dot.off,#calendar .calendar-week .cell .dot.rest{min-height:30px;display:grid;place-items:center;}
+#calendar .calendar-week .cell .num{flex:none;}
+
+/* v5.3: connected calendar grid, emerald periods, neutral tasks */
+#calendar,.weekdays{gap:0;}
+#calendar .calendar-week{gap:0;}
+#calendar .calendar-week .cell:not(.todo-tile){border:0!important;border-radius:0;box-shadow:inset 0 0 0 .5px #cbd5e1;}
+#calendar .calendar-week .cell.selected:not(.today){box-shadow:inset 0 0 0 2px #9db7d4;}
+#calendar .calendar-week .cell.today{box-shadow:inset 0 0 0 2px #df3b3b;}
+#calendar .calendar-week .todo-tile,#todoFallback{background:#f1f3f5;color:#344054;border:1px solid #dce1e6;border-radius:6px;}
+#calendar .weekly-range{background:#b5efdf;color:#065f46;border-radius:3px;left:1px;right:1px;}
