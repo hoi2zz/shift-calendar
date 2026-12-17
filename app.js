@@ -288,12 +288,12 @@ function renderColleague(){
  }
 }
 function switchView(view){
- for(const v of ['calendar','pay','colleague','board']){const active=v===view;$(v+'Panel').hidden=!active;$(v+'Tab').classList.toggle('active',active);$(v+'Tab').setAttribute('aria-selected',String(active));}
+ for(const v of ['calendar','pay','colleague']){const active=v===view;$(v+'Panel').hidden=!active;$(v+'Tab').classList.toggle('active',active);$(v+'Tab').setAttribute('aria-selected',String(active));}
  document.body.classList.toggle('calendar-view',view==='calendar');
  if(view==='colleague')renderColleague();
  window.scrollTo({top:0,behavior:'instant'});
 }
-for(const v of ['calendar','pay','colleague','board'])$(v+'Tab').addEventListener('click',()=>switchView(v));
+for(const v of ['calendar','pay','colleague'])$(v+'Tab').addEventListener('click',()=>switchView(v));
 for(const [id,delta] of [['colleaguePrev',-1],['colleagueNext',1]])$(id).addEventListener('click',()=>{moveMonth(delta);renderColleague();});
 for(const [id,mode] of [['colleagueAll','all'],['colleagueRest','rest']])$(id).addEventListener('click',()=>{colleagueMode=mode;$('colleagueAll').setAttribute('aria-pressed',String(mode==='all'));$('colleagueRest').setAttribute('aria-pressed',String(mode==='rest'));renderColleague();});
 switchView('calendar');
