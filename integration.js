@@ -10,18 +10,14 @@
   let muted=false;try{muted=localStorage.getItem('gyodaepang-muted')==='1'}catch{}
   function paintAudio(v){muted=!!v;if(!audioButton)return;audioButton.textContent=muted?'🔇 소리 끔':'🔊 소리 켬';audioButton.setAttribute('aria-label',muted?'소리 끔':'소리 켬');audioButton.setAttribute('aria-pressed',String(muted))}
   let frame = null, marked = false, closing = false;
-  const checkpointKey='gyodaepang-active-v72'+(qa?'-qa':'');
-  function hasCheckpoint(){try{const s=JSON.parse(localStorage.getItem(checkpointKey)||'null');return s?.version===72&&Date.now()-s.savedAt>=0&&Date.now()-s.savedAt<20*60*1000&&s.board?.tiles?.length===64;}catch{return false}}
-  function abandonCheckpoint(){try{localStorage.removeItem(checkpointKey)}catch{}}
+  // Discard only the legacy unfinished-run snapshots, never records or settings.
+  function abandonCheckpoint(){try{localStorage.removeItem('gyodaepang-active-v72'+(qa?'-qa':''))}catch{}}
   paintAudio(muted);
   audioButton?.addEventListener('click',()=>{
     const next=!muted;paintAudio(next);try{localStorage.setItem('gyodaepang-muted',next?'1':'0')}catch{}
     // Same-origin synchronous call retains the original tap activation.
     try{frame?.contentWindow?.gpAudio?.setMuted(next)}catch{}
   });
-  function inGame() {
-    try { const game = frame?.contentDocument?.getElementById('game'); return !!game && !game.hidden; } catch { return false; }
-  }
   let loading = null;
   function revealGame(next) {
     if (frame !== next || !overlay.open) return;
@@ -34,25 +30,36 @@
       if (loading) { loading.remove(); loading = null; }
     }));
   }
-  function openGame() {
-    if (overlay.open || closing) return;
-    if (!qa && !navigator.onLine && !hasCheckpoint()) { alert('교대팡은 온라인 연결이 필요합니다. 인터넷 연결 후 다시 시도해 주세요.'); return; }
-    document.body.classList.add('game-open');
-    // Open the fully-sized container first, before attaching the iframe.
-    overlay.showModal();
+  function mountFrame() {
+    if(frame||!overlay.open||closing||document.hidden)return;
     const next = document.createElement('iframe');
     next.title = '교대팡 게임';
     next.setAttribute('allow', 'autoplay; fullscreen');
     next.setAttribute('data-loading','');
     next.setAttribute('width','100%');next.setAttribute('height','100%');
     next.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;border:0';
-    next.src = './gyodaepang/index.html?v=77' + (qa ? '&qa=1' : '');
+    next.src = './gyodaepang/index.html?v=78' + (qa ? '&qa=1' : '');
     frame = next;
     loading = document.createElement('div');
     loading.className = 'game-frame-loading';loading.setAttribute('role','status');loading.textContent = '교대팡 불러오는 중…';
     wrap.append(loading);
     next.addEventListener('load', () => revealGame(next), {once:true});
     wrap.append(next);
+  }
+  function discardFrame() {
+    abandonCheckpoint();
+    // Invalidate stale load/ready callbacks before detaching the browsing context.
+    const old=frame;frame=null;
+    old?.remove();
+    loading?.remove();loading=null;
+  }
+  function openGame() {
+    if (overlay.open || closing) return;
+    if (!qa && !navigator.onLine) { alert('교대팡은 온라인 연결이 필요합니다. 인터넷 연결 후 다시 시도해 주세요.'); return; }
+    abandonCheckpoint();
+    document.body.classList.add('game-open');
+    overlay.showModal();
+    mountFrame();
     marked = true;
     if(!history.state?.gyodaepangIntegration)history.pushState({ ...(history.state || {}), gyodaepangIntegration: true }, '', location.href);
     back.focus();
@@ -66,8 +73,7 @@
     if (closing || !overlay.open) return;
     closing = true;
     // Removing the frame also stops any unfinished timer and game audio.
-    frame?.remove(); frame = null;
-    loading?.remove(); loading = null;
+    discardFrame();
     overlay.close();
     document.body.classList.remove('game-open');
     marked = false;
@@ -76,9 +82,8 @@
   }
   function requestClose() {
     if (!overlay.open || closing) return;
-    if ((inGame()||hasCheckpoint()) && !confirm('진행 중인 게임을 종료하고 교대달력으로 돌아갈까요? 이번 게임 기록은 저장되지 않습니다.')) return;
     const shouldBack = marked && history.state?.gyodaepangIntegration === true;
-    abandonCheckpoint();finishClose();
+    finishClose();
     if (shouldBack) history.back();
   }
   launch.addEventListener('click', openGame);
@@ -93,9 +98,15 @@
     }
     marked = true;
   });
-  // Restore only a recent, legitimately active checkpoint after a process reload.
-  if(hasCheckpoint()){openGame();}
-  else if (history.state?.gyodaepangIntegration) {
+  // Backgrounding or leaving destroys the run, including a manual pause.
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){discardFrame();}
+    else if(overlay.open){mountFrame();}
+  });
+  window.addEventListener('pagehide',discardFrame);
+  window.addEventListener('pageshow',()=>{if(overlay.open)mountFrame()});
+  abandonCheckpoint();
+  if (history.state?.gyodaepangIntegration) {
     const clean = { ...history.state }; delete clean.gyodaepangIntegration;
     history.replaceState(clean, '', location.href);
   }
