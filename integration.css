@@ -23,3 +23,6 @@ html:has(body.game-open),body.game-open,#gameOverlay[open],.game-frame-wrap,.gam
 .game-frame-loading[hidden]{display:none}
 
 .game-return-bar #gameAudioToggle{justify-self:end;min-width:78px;padding-inline:8px;touch-action:manipulation}
+
+/* The covered calendar remains mounted but is not painted/composited during play. */
+body.game-open > main.app{visibility:hidden;contain:paint;}
