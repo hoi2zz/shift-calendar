@@ -268,8 +268,6 @@ html,body{overscroll-behavior-x:none;margin:0}
  background-repeat:no-repeat;
 }
 
-#gp-resume{position:absolute;z-index:12;left:50%;top:51%;transform:translate(-50%,-50%);padding:16px 22px;border:2px solid #aeeaff;border-radius:16px;background:#172b4d;color:white;font-weight:800;font-size:clamp(14px,3.8vw,22px);white-space:pre-line;box-shadow:0 6px 24px #0616308a;cursor:pointer;max-width:88%;text-align:center}
-#gp-resume[hidden]{display:none}
 .gp-mobile-compact #board :is(.flying-heli,.heli-airframe,.flight-trail,.combo-cargo,.combo-delivery){will-change:auto;filter:none}
 .gp-mobile-compact #board :is(.sfx-prism,.sfx-star,.sfx-chip,.sfx-ring,.sfx-wave,.heli-flash){filter:none;box-shadow:none}
 .gp-mobile-compact #game #score,.gp-mobile-compact #game #combo{filter:none}
@@ -344,34 +342,45 @@ html,body{overscroll-behavior-x:none;margin:0}
 @media(prefers-reduced-motion:reduce){#gp-battle *{animation:none!important;transition:none!important}}
 </style>
 <style id="gp-runner-css">
-/* Only the battle strip changes; the approved puzzle board and wallpaper retain geometry. */
-#gp-battle{z-index:2;grid-template-columns:74% 26%;grid-template-rows:minmax(0,1fr)}
-#gp-battle .gp-run-arena{position:relative;grid-column:1;grid-row:1;height:100%;min-height:0;overflow:hidden;border-radius:10px}
-#gp-battle .gp-landscape{position:absolute;inset:0;overflow:hidden;border-radius:10px;background:#a3dfc5;box-shadow:inset 0 0 0 1px #fff9}
-#gp-battle .gp-land-scroll{position:absolute;left:0;top:0;bottom:0;width:400%;animation:gp-land-travel 16s linear infinite;will-change:transform}
+/* One coordinated panorama: existing artwork and board tiles remain unchanged. */
+#game .game-stage{
+ --gp-sky:#dff5ff;--gp-paper:#edf6d6;--gp-floor:#fff5db99;
+ background-image:linear-gradient(180deg,var(--gp-sky) 0%,var(--gp-sky) 7%,var(--gp-paper) 38%,var(--gp-floor) 85%,transparent 100%),url("assets/pastel-wallpaper.webp");
+ background-size:100% 100%,100% 100%;
+}
+#game .game-stage[data-world="desert"]{--gp-sky:#ffe7c0;--gp-paper:#fff0d5;--gp-floor:#ffe6b588}
+#game .game-stage[data-world="volcano"]{--gp-sky:#fbd2ba;--gp-paper:#ffe6cb;--gp-floor:#ffcbb98c}
+#game .game-stage[data-world="ice"]{--gp-sky:#dceeff;--gp-paper:#e7f4ff;--gp-floor:#def1ff99}
+#gp-battle{z-index:2;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--gp-rail);align-items:stretch}
+#gp-battle .gp-run-arena{position:relative;grid-column:1;grid-row:1;height:100%;min-height:0;overflow:hidden;border-radius:0}
+#gp-battle .gp-landscape{position:absolute;inset:0;overflow:hidden;background:transparent;-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 8%,#000 92%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0%,#000 8%,#000 92%,transparent 100%)}
+#gp-battle .gp-land-scroll{position:absolute;left:0;top:0;bottom:0;width:max(200%,calc(var(--gp-arena-height)*16.2));animation:gp-land-travel 16s linear infinite;will-change:transform}
 #gp-battle .gp-world-layer{position:absolute;inset:0;display:flex;opacity:0;transition:opacity .18s .17s ease-out}
 #gp-battle .gp-world-layer img{display:block;width:50%;height:100%;flex:none;object-fit:fill}
 #gp-battle[data-world="meadow"] .gp-world-meadow,#gp-battle[data-world="desert"] .gp-world-desert,#gp-battle[data-world="volcano"] .gp-world-volcano,#gp-battle[data-world="ice"] .gp-world-ice{opacity:1;transition:opacity .18s ease-out}
 @keyframes gp-land-travel{to{transform:translateX(-50%)}}
-#gp-battle .gp-world-name{position:absolute;top:4%;left:46%;transform:translateX(-50%);font-size:.85em;padding:.15em .6em;color:#fff;background:#162b55bd;border-radius:99px;white-space:nowrap;z-index:2;line-height:1.2}
-#gp-battle .gp-battle-left{position:absolute;left:1%;bottom:9%;margin:0;z-index:2}
-#gp-battle .gp-monster-slot{position:absolute;right:0;bottom:7%;width:35%;height:92%;transform-origin:center bottom;will-change:transform}
+#gp-battle .gp-world-name{position:absolute;top:5%;left:50%;transform:translateX(-50%);font-size:.85em;padding:.15em .6em;color:#fff;background:#162b55bd;border-radius:99px;white-space:nowrap;z-index:2;line-height:1.2}
+#gp-battle .gp-battle-left{position:absolute;left:10%;bottom:6%;margin:0;z-index:2}
+#gp-battle .gp-monster-slot{position:absolute;right:10%;bottom:6%;width:var(--gp-sprite-w);height:var(--gp-sprite-h);transform-origin:center bottom;will-change:transform}
 #gp-battle .gp-boss-art{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;transform-origin:center bottom;animation:gp-monster-ready .9s ease-in-out infinite}
-#gp-battle .gp-battle-status{grid-column:2;grid-row:1;z-index:2}
-#gp-battle .gp-projectile{position:absolute;left:37%;top:28%;width:14%;height:24%;opacity:0;pointer-events:none}
+#gp-battle .gp-battle-status{grid-column:1;grid-row:2;z-index:2;align-self:stretch;align-items:center;grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,.80fr);gap:.5em;margin:0 4%;padding:.12em .55em;background:#fff9;border:1px solid #fff;border-radius:99px;box-shadow:0 2px 4px #172b4d15}
+#gp-battle .gp-hp,#gp-battle .gp-overflow{height:1.35em;white-space:nowrap}
+#gp-battle .gp-battle-tag{justify-self:start}
+#gp-battle .gp-lives{padding:0}
+#gp-battle .gp-projectile{position:absolute;left:37%;top:auto;bottom:calc(var(--gp-sprite-h)*.40);width:14%;height:calc(var(--gp-sprite-h)*.22);opacity:0;pointer-events:none}
 #gp-battle .gp-projectile i{position:absolute;left:15%;right:0;top:0;bottom:0;border-radius:60%;background:radial-gradient(ellipse at 80% 50%,#fff 0%,#c9ffff 15%,#66d5ffb0 34%,#8cbbff44 57%,transparent 75%);transform:rotate(-4deg)}
 #gp-battle.gp-shoot .gp-projectile{animation:gp-run-shot .35s .10s ease-out both}
 #gp-battle .gp-hit-monster{animation:gp-monster-hit .27s .32s ease-out both}
 #gp-battle .gp-defeated{animation:gp-monster-exit .27s ease-in both}
 #gp-battle .gp-enter{animation:gp-monster-enter .33s cubic-bezier(.15,.75,.23,1) both}
 #gp-battle.gp-win .gp-boss-art{animation:gp-monster-ready .9s ease-in-out infinite}
-#gp-battle .gp-battle-message{z-index:4}
+#gp-battle .gp-battle-message{z-index:4;top:21%}
 @keyframes gp-monster-ready{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5%)}}
 @keyframes gp-run-shot{0%{opacity:0;transform:translateX(-55%) scale(.4)}20%{opacity:1;transform:translateX(0) scale(.85)}75%{opacity:1;transform:translateX(220%) scale(1.12)}100%{opacity:0;transform:translateX(250%) scale(1.3)}}
 @keyframes gp-monster-hit{0%,100%{transform:translateX(0)}32%{transform:translateX(7%) rotate(5deg)}65%{transform:translateX(-2%)}}
 @keyframes gp-monster-exit{0%{opacity:1;transform:none}25%{opacity:1;transform:translateX(6%) rotate(7deg)}100%{opacity:0;transform:translateX(125%) rotate(24deg) scale(.62)}}
 @keyframes gp-monster-enter{0%{opacity:0;transform:translateX(115%) scale(.86)}35%{opacity:1}100%{opacity:1;transform:none}}
-#gp-mascot .gp-run-cycle{position:absolute;inset:0 0 7%;display:block;animation:gp-run-bob .48s ease-in-out infinite;transform-origin:50% 90%;will-change:transform}
+#gp-mascot .gp-run-cycle{position:absolute;inset:0;display:block;animation:gp-run-bob .48s ease-in-out infinite;transform-origin:50% 90%;will-change:transform}
 #gp-mascot .gp-run-frame{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:0}
 #gp-mascot .gp-run-frame-0{animation:gp-run-frame0 .48s steps(1,end) infinite}
 #gp-mascot .gp-run-frame-1{animation:gp-run-frame1 .48s steps(1,end) infinite}
@@ -554,6 +563,7 @@ function specialSound(kind){
  if(n)lastSpecialAt=ac.currentTime;return n;
 }
 function sound(k,g=.5,onEnd){
+ if(typeof document!=='undefined'&&document.hidden)return null;
  if(k==='swap')return playClip(k,.43,'swap',onEnd);
  if(k==='match')return comboSound(.39,onEnd);
  if(k==='blast'){
@@ -630,7 +640,7 @@ function earnMoveTime(count,milestone,stage){
 const compactFX=typeof navigator!=='undefined'&&((navigator.maxTouchPoints||0)>0||/iPhone|iPad|iPod/.test(navigator.userAgent||''));
 
 // V7.5 battle progression is independent of score, tile state and animation.
-// All state belongs to this single run, persisted with the settled checkpoint.
+// All state belongs to this single run, discarded when the run ends.
 const battleHP=level=>Math.round(level<=4?[150,280,500,850][level-1]:850+(level-4)*270+Math.min(30000,(level-4)*(level-4)*20));
 const HEART_COST=30;
 const freshBattle=()=>({level:1,hp:battleHP(1),hearts:0,overflow:0,defeated:0,declined:false});
@@ -1503,36 +1513,16 @@ return {ready:Promise.all([skinReady,artReady]),
 
 const recordKey=new URLSearchParams(location.search).get('qa')==='1'?'gyodaepangBestQA':'gyodaepangBest';let best=0;try{best=Number(localStorage.getItem(recordKey)||0)||0}catch(e){}
 function showScreen(id,record=false){for(let k of ["entry","game","result","ranking"])$(k).hidden=k!==id;try{window.gpMascot?.screen(id,record);window.gpBattle?.screen(id)}catch{}}
+// V7.8: an interrupted run is not recoverable.
 const checkpointKey='gyodaepang-active-v72'+(new URLSearchParams(location.search).get('qa')==='1'?'-qa':'');
-let checkpointAt=0;
-const recoveryButton=document.createElement('button');recoveryButton.id='gp-resume';recoveryButton.type='button';recoveryButton.hidden=true;recoveryButton.textContent='게임이 중단되었습니다.\n이어서 플레이';document.querySelector('#game .game-stage').append(recoveryButton);
-function checkpointValid(v){
- return !!v&&v.version===72&&Number.isFinite(v.savedAt)&&Date.now()-v.savedAt>=0&&Date.now()-v.savedAt<20*60*1000&&
- Number.isFinite(v.elapsed)&&v.elapsed>=0&&Number.isFinite(v.time)&&v.time>=0&&v.time<=60&&Number.isSafeInteger(v.score)&&v.score>=0&&Number.isSafeInteger(v.combo)&&v.combo>=0&&Number.isSafeInteger(v.charge)&&v.charge>=0&&
- (v.last===null||Number.isFinite(v.last))&&Array.isArray(v.paid)&&v.paid.every(n=>[3,5,8,10].includes(n))&&Number.isInteger(v.board?.seed)&&v.board.seed>=0&&v.board.seed<=0xffffffff&&Array.isArray(v.board.tiles)&&v.board.tiles.length===64&&
- (v.battle===undefined||battleValid(v.battle))&&v.board.tiles.every(p=>p&&Number.isInteger(p.t)&&p.t>=0&&p.t<=11&&Number.isInteger(p.sourceColor)&&p.sourceColor>=0&&p.sourceColor<6);
-}
-function readCheckpoint(){try{const v=JSON.parse(localStorage.getItem(checkpointKey)||'null');return checkpointValid(v)?v:null}catch{return null}}
 function clearCheckpoint(){try{localStorage.removeItem(checkpointKey)}catch{}}
-function saveCheckpoint(force=false){
- if(!started||beginning||lastPang||engine.busy()||(!force&&Date.now()-checkpointAt<3000))return;
- const board=engine.snapshot();if(!board)return;
- const checkpoint={version:72,savedAt:Date.now(),elapsed,time,score,combo,charge,last:Number.isFinite(last)?last:null,paid:[...paid],battle:{...battle},board};
- try{localStorage.setItem(checkpointKey,JSON.stringify(checkpoint));checkpointAt=checkpoint.savedAt;}catch{}
-}
-function resumeCheckpoint(){
- const saved=readCheckpoint();if(!saved||started||beginning)return false;
- showScreen('game');reset();if(!engine.restore(saved.board))return false;
- elapsed=saved.elapsed;time=saved.time;score=saved.score;combo=saved.combo;charge=saved.charge;last=saved.last??-Infinity;paid=new Set(saved.paid);battle=saved.battle?normalizeHeartBank({...saved.battle}):freshBattle();try{window.gpBattle?.resetVisual()}catch{}
- started=true;paused=true;endRequested=false;lastPang=false;tick=performance.now();engine.activate();hud();$('pause').textContent='계속';$('pauseHit').setAttribute('fill','#ffffff55');recoveryButton.hidden=false;saveCheckpoint(true);return true;
-}
-recoveryButton.onclick=()=>{recoveryButton.hidden=true;if(started&&paused)togglePause()};
-window.addEventListener('pagehide',()=>saveCheckpoint(true));
-window.addEventListener('load',()=>{if(readCheckpoint())resumeCheckpoint()},{once:true});
-let beginning=false;async function beginGame(){if(beginning)return;clearCheckpoint();recoveryButton.hidden=true;beginning=true;const ready=unlock();showScreen("game");reset();elapsed=0;started=false;await Promise.all([Promise.race([ready,new Promise(r=>setTimeout(r,4000))]),engine.ready]);audioStatus();tick=performance.now();started=true;beginning=false;engine.activate();syncMusic();saveCheckpoint(true);$("warning").style.visibility="hidden";sound("swap",.65)}
-function showMain(){hideRevive();clearCheckpoint();recoveryButton.hidden=true;started=false;paused=false;clearAudio(true);showScreen("entry");let m=$("entry").querySelector("main"),n=m.cloneNode(true);m.replaceWith(n)}
+function saveCheckpoint(){} // legacy engine hooks intentionally never write a run snapshot
+let sessionAbandoned=false;
+clearCheckpoint();
+let beginning=false;async function beginGame(){if(beginning||sessionAbandoned||document.hidden)return;clearCheckpoint();beginning=true;const ready=unlock();showScreen("game");reset();elapsed=0;started=false;await Promise.all([Promise.race([ready,new Promise(r=>setTimeout(r,4000))]),engine.ready]);if(sessionAbandoned||document.hidden){beginning=false;return}audioStatus();tick=performance.now();started=true;beginning=false;engine.activate();syncMusic();saveCheckpoint(true);$("warning").style.visibility="hidden";sound("swap",.65)}
+function showMain(){hideRevive();clearCheckpoint();started=false;paused=false;clearAudio(true);showScreen("entry");let m=$("entry").querySelector("main"),n=m.cloneNode(true);m.replaceWith(n)}
 function showRanking(){$("bestScore").textContent=best.toLocaleString();showScreen("ranking")}
-function finishGame(){if(!started)return;hideRevive();clearCheckpoint();recoveryButton.hidden=true;started=false;clearAudio(true);$("warning").style.visibility="hidden";$("finalScore").textContent=score.toLocaleString();$("finalTime").textContent="플레이 시간 "+elapsed.toFixed(1)+"초";let record=score>best;if(record){best=score;try{localStorage.setItem(recordKey,String(best))}catch(e){}}$("record").textContent=record?"★ NEW RECORD! ★":"";showScreen("result",record);resultView.render(score,best,record)}
+function finishGame(){if(!started)return;hideRevive();clearCheckpoint();started=false;clearAudio(true);$("warning").style.visibility="hidden";$("finalScore").textContent=score.toLocaleString();$("finalTime").textContent="플레이 시간 "+elapsed.toFixed(1)+"초";let record=score>best;if(record){best=score;try{localStorage.setItem(recordKey,String(best))}catch(e){}}$("record").textContent=record?"★ NEW RECORD! ★":"";showScreen("result",record);resultView.render(score,best,record)}
 
 let tick=performance.now();
 function waitFinale(ms){return new Promise(r=>setTimeout(r,ms))}
@@ -1578,12 +1568,13 @@ async function requestFinale(){
  clearAudio(false);hud();sound('lastpang',.52);
  try{
   await finaleBanner('라스트팡!',1050);
+  if(!started||sessionAbandoned)return;
   await engine.dischargeFinale();
   if(finaleScore>0)await finaleBanner('+'+finaleScore.toLocaleString()+'점',800,true);
  }finally{finishGame()}
 }
 function reset(){hideRevive();battle=freshBattle();try{window.gpBattle?.resetVisual()}catch{}clearAudio(true);$('gp-last-pang').hidden=true;lastPang=false;finaleScore=0;elapsed=score=combo=charge=0;time=60;last=-Infinity;paid=new Set();resetMoveTime();started=paused=endRequested=false;$('pauseHit').setAttribute('fill','transparent');engine.reset();hud();$('pause').textContent='일시정지'}
-function togglePause(){if(!started||endRequested)return;paused=!paused;recoveryButton.hidden=true;try{window.gpMascot?.pause(paused)}catch{}if(paused){clearAudio(false);engine.clearPending()}else{void unlock().then(syncMusic);}$('pause').textContent=paused?'계속':'일시정지';$('pauseHit').setAttribute('fill',paused?'#ffffff55':'transparent');tick=performance.now();saveCheckpoint(true);if(!paused&&time<=0&&!engine.busy())void requestFinale()}
+function togglePause(){if(!started||endRequested)return;paused=!paused;try{window.gpMascot?.pause(paused)}catch{}if(paused){clearAudio(false);engine.clearPending()}else{void unlock().then(syncMusic);}$('pause').textContent=paused?'계속':'일시정지';$('pauseHit').setAttribute('fill',paused?'#ffffff55':'transparent');tick=performance.now();saveCheckpoint(true);if(!paused&&time<=0&&!engine.busy())void requestFinale()}
 $('pause').onclick=togglePause;$('pauseHit').addEventListener('click',togglePause);$('reset').onclick=()=>{if(!engine.busy())beginGame()};$('hint').onclick=()=>engine.hint();
 function updateClock(now){
  const dt=Math.max(0,(now-tick)/1000);tick=now;
@@ -1595,7 +1586,19 @@ function updateClock(now){
  if(!time){endRequested=true;engine.clearPending();if(!engine.busy())void requestFinale();}
 }
 setInterval(()=>updateClock(performance.now()),100);
-document.addEventListener('visibilitychange',()=>{tick=performance.now();if(document.hidden){pauseMusic(false);if(started&&!paused&&!endRequested)togglePause()}else if(started&&!paused&&!lastPang)syncMusic();});
+function abandonActiveRun(){
+ clearCheckpoint();
+ if(sessionAbandoned||(!started&&!beginning&&$('game').hidden))return;
+ sessionAbandoned=true;started=false;paused=true;endRequested=true;
+ clearAudio(true);engine.clearPending();hideRevive();
+ try{window.gpMascot?.pause(true);window.gpBattle?.screen('entry')}catch{}
+}
+function restoreFreshScreen(){
+ if(sessionAbandoned&&!document.hidden)location.reload();
+}
+document.addEventListener('visibilitychange',()=>{tick=performance.now();if(document.hidden)abandonActiveRun();else restoreFreshScreen()});
+window.addEventListener('pagehide',abandonActiveRun);
+window.addEventListener('pageshow',restoreFreshScreen);
 // The QA panel is opt-in only, never visible in the ordinary game layout.
 if(new URLSearchParams(location.search).get('qa')==='1'){
  const panel=document.createElement('details');panel.id='gp-test-panel';panel.innerHTML='<summary>통합 검증</summary><select aria-label="조합" id="qa-case"></select><button id="qa-load">배열 배치</button><button id="qa-run">발동</button><button id="qa-end">종료 시험</button>';document.body.append(panel);
@@ -1707,17 +1710,23 @@ const resultView=(()=>{
  const stars=children.filter(n=>n.classList.contains('topstar')||(n.localName==='g'&&/translate\(\d+ 1254\)/.test(n.getAttribute('transform')||''))).map(n=>[n,n.getAttribute('transform'),n.classList.contains('topstar')]);
  const timerOffsets=[find('rect',{x:'122',y:'1365'}),find('rect',{x:'135',y:'1379'}),find('image',{x:'77',y:'1335'}),document.getElementById('timebar'),document.getElementById('clock'),document.getElementById('warning')].map(wrap);
  function tr(g,x,y,k=1){g.setAttribute('transform','translate('+x+' '+y+') scale('+k+')');}
+ function geometry(w,h){
+  const edge=w<=500?Math.min(12,w*.03):0;
+  const scale=Math.min((w-edge*2)/1056,h/1730),W=w/scale,H=h/scale,startX=(1056-W)/2;
+  const spare=Math.max(0,H-1730),bTop=585+spare*.83,timeY=bTop-205;
+  const battleTop=136,battleHeight=timeY-56-battleTop;
+  const railH=Math.max(46,Math.min(64,battleHeight*.25)),arenaH=battleHeight-railH;
+  const arenaWidth=Math.min(W,1120),arenaStart=(1056-arenaWidth)/2;
+  const spriteH=Math.min(arenaH*.90,310),spriteW=Math.min(arenaWidth*.34,spriteH*1.18,325);
+  return {scale,W,H,startX,bTop,timeY,battleTop,battleHeight,railH,arenaH,arenaWidth,arenaStart,spriteH,spriteW};
+ }
  function layout(){
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
-  const edge=w<=500?Math.min(12,w*.03):0;
-  const scale=Math.min((w-edge*2)/1056,h/1710),W=w/scale,H=h/scale,startX=(1056-W)/2,spare=Math.max(0,H-1710);
-  // Keep the exact frozen board-width calculation and square geometry.
-  // Upper information is rearranged, not purchased by shrinking the puzzle.
-  const bTop=510+spare*.60,scoreY=200+spare*.18,timeY=322+spare*.38;
+  const {scale,W,H,startX,bTop,timeY,battleTop,battleHeight,railH,arenaH,arenaWidth,arenaStart,spriteH,spriteW}=geometry(w,h);
   svg.setAttribute('viewBox',startX+' 0 '+W+' '+H);
-  tr(logo,250-528*.70,5,.70);
-  tr(scoreOffset,250-528*.70,111-205*.70,.70);
-  chargeOffsets.forEach(g=>tr(g,475-207*.67,66-235*.67,.67));
+  tr(logo,250-528*.70,8,.70);
+  tr(scoreOffset,250-528*.70,125-205*.70,.70);
+  chargeOffsets.forEach(g=>tr(g,475-207*.67,72-235*.67,.67));
   timerOffsets.forEach(g=>tr(g,0,timeY-1365));
   tr(comboOffset,0,bTop-24-360);
   stars.forEach(([n,base,isTop])=>n.setAttribute('transform','translate(0 '+(isTop?bTop-78-307:bTop+1042-1254)+') '+base));
@@ -1725,14 +1734,14 @@ const resultView=(()=>{
   frameRects.forEach(([n,height],i)=>{n.setAttribute('height',height+197);n.setAttribute('x',insets[i]);n.setAttribute('width',1056-2*insets[i]);});
   const level=document.getElementById('gp-level');if(level){level.style.top=((timeY-54)/H*100)+'%';level.style.fontSize=Math.max(10,Math.min(16,28*scale))+'px';}
   board.style.left=((17-startX)/W*100)+'%';board.style.top=(bTop/H*100)+'%';board.style.width=(1022/W*100)+'%';board.style.height=(1022/H*100)+'%';
-  const battleTop=116,battleEnd=timeY-60,battleHeight=Math.max(112,battleEnd-battleTop);
   const battleBox=document.getElementById('gp-battle');
   if(battleBox){
-    battleBox.style.left=((22-startX)/W*100)+'%';battleBox.style.top=(battleTop/H*100)+'%';battleBox.style.width=(1012/W*100)+'%';battleBox.style.height=(battleHeight/H*100)+'%';
-    battleBox.style.fontSize=Math.max(9,Math.min(20,31*scale,battleHeight*scale/5.2))+'px';
+    battleBox.style.left=((arenaStart-startX)/W*100)+'%';battleBox.style.top=(battleTop/H*100)+'%';battleBox.style.width=(arenaWidth/W*100)+'%';battleBox.style.height=(battleHeight/H*100)+'%';
+    battleBox.style.fontSize=Math.max(9,Math.min(18,31*scale,railH*scale*.58))+'px';
+    for(const [key,val] of [['rail',railH],['arena-height',arenaH],['sprite-h',spriteH],['sprite-w',spriteW]])battleBox.style.setProperty('--gp-'+key,val*scale+'px');
   }
   const dog=document.getElementById('gp-mascot');if(dog){
-    dog.style.left=((82-startX)/W*100)+'%';dog.style.top=(battleTop/H*100)+'%';dog.style.width=(260/W*100)+'%';dog.style.height=(battleHeight/H*100)+'%';
+    dog.style.left=((arenaStart+arenaWidth*.10-startX)/W*100)+'%';dog.style.top=((battleTop+arenaH-spriteH-arenaH*.06)/H*100)+'%';dog.style.width=(spriteW/W*100)+'%';dog.style.height=(spriteH/H*100)+'%';
   }
   window.gpMascot?.layout();
  }
@@ -1853,7 +1862,7 @@ const resultView=(()=>{
 </script>
 <script id="gp-battle-script">
 // V7.6: a camera-follow side-scrolling battle lane. Visual state only.
-// The actual battle HP, score, timer, board and checkpoint remain authoritative.
+// The actual battle HP, score, timer, board remain authoritative.
 (()=>{
  const stage=document.querySelector('#game .game-stage'),el=document.createElement('div');el.id='gp-battle';
  el.dataset.running='false';
@@ -1884,7 +1893,7 @@ const resultView=(()=>{
    Array.from(runner.children).forEach((img,j)=>img.src='assets/runner-dog'+tier+'-'+(j+1)+'.webp');
   }
   const world=worldAt(level),monster=world.monster;
-  el.dataset.world=world.id;
+  el.dataset.world=world.id;stage.dataset.world=world.id;
   set('gp-world-name',world.name);
   const src='assets/runner-monster'+monster+'.webp';
   if(boss.getAttribute('src')!==src)boss.src=src;
