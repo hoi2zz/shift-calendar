@@ -9,3 +9,17 @@
 .game-frame-wrap{flex:1 1 0;min-height:0;overflow:hidden;padding-bottom:env(safe-area-inset-bottom,0px);}
 .game-frame-wrap iframe{display:block;width:100%;height:100%;border:0;background:#0b1531;}
 body.game-open{overflow:hidden;}
+
+/* Edge-back protection in supporting mobile browsers; preserve vertical scrolling in results. */
+html:has(body.game-open),body.game-open,#gameOverlay[open],.game-frame-wrap,.game-frame-wrap iframe{overscroll-behavior-x:none}
+#gameOverlay[open]{touch-action:pan-y;overscroll-behavior-y:contain}
+
+/* Reserve the full usable viewport before the iframe is mounted. The iframe
+   never uses the browser's default 300×150 size during asynchronous loading. */
+.game-frame-wrap{position:relative;flex:1 1 0;min-height:0;width:100%;padding-bottom:0}
+.game-frame-wrap iframe{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none}
+.game-frame-wrap iframe[data-loading]{visibility:hidden}
+.game-frame-loading{position:absolute;inset:0;display:grid;place-items:center;background:#0b1531;color:#e6f0ff;font-weight:800;letter-spacing:.02em;text-align:center;z-index:1}
+.game-frame-loading[hidden]{display:none}
+
+.game-return-bar #gameAudioToggle{justify-self:end;min-width:78px;padding-inline:8px;touch-action:manipulation}
