@@ -254,6 +254,19 @@ html,body{overscroll-behavior-x:none;margin:0}
 #gp-rest-grid .gp-rest-slot.gp-hint:before{display:block;animation:gp-hint-nudge 1.15s ease-in-out infinite;transform-origin:center}
 #gp-rest-grid .gp-rest-slot.selected:after,#gp-rest-grid .gp-rest-slot.gp-hint:after{content:'';position:absolute;inset:1px;border:2px solid #fff28b;border-radius:7px;box-shadow:0 0 5px #ffdb4f}
 #gp-rest-grid .gp-rest-slot.selected:after{border-color:#c8ffff;box-shadow:0 0 5px #5dfcff}
+
+/* Independent, immutable tile sheet, identical approved art. Kept in the
+   permanent cell grid; unlike moving sprites it is never transformed/removed. */
+#board.gp-atlas-ready.gp-resting #cells .cell:after,
+#board.gp-atlas-ready #gp-rest-grid .gp-rest-slot:before{
+ background-image:url("assets/board-atlas-v71.png");
+ background-size:800% 400%;background-position:var(--gp-atlas-position);
+}
+#board .piece img.gp-atlas-image{
+ background-image:url("assets/board-atlas-v71.png");
+ background-size:800% 400%;background-position:var(--gp-atlas-position);
+ background-repeat:no-repeat;
+}
 </style>
 <style id="gp-mascot-css">
 #game .game-stage{background:#ffe9c8 url("assets/pastel-wallpaper.webp") center/100% 100% no-repeat}
@@ -499,38 +512,16 @@ const N=8, SIZE=N*N, names=['beacon','car','shield','cuffs','rank','radio'];
 const urls=[...names,'bomb','helicopter','horizontal-0','vertical-0','cross-0','psyche'].map(n=>'assets/'+n+'.png');
 const palette=['#ff4157','#e7f3ff','#5eb9ff','#cb67ff','#ffe44b','#65fa7a','#ffd476','#a5eaff','#83eaff','#83eaff','#83eaff','#f9c7ff'];
 const colorNames=['빨강','흰색','파랑','보라','노랑','초록'];
-// Derive six game-time skins from the approved art; preserve silhouette, transparency,
-// gold hardware and neutral highlights while changing only blue-painted surfaces.
-const heliSkins=Array.from({length:6},()=>({static:urls[7],body:'assets/heli-body.png',rotor:'assets/heli-rotor.png'}));
+// All six approved helicopter skins are ordinary immutable PNG files.
+// No per-session canvas encoding or transient data URLs on mobile WebKit.
+const heliSkins=Array.from({length:6},(_,c)=>c===2?{static:urls[7],body:'assets/heli-body.png',rotor:'assets/heli-rotor.png'}:{static:'assets/heli-static-'+c+'.png',body:'assets/heli-body-'+c+'.png',rotor:'assets/heli-rotor-'+c+'.png'});
 const selectedColor=()=>0;
-const warmedArtSources=[...new Set([...urls,...['heli-body','heli-rotor'].map(n=>'assets/'+n+'.png'),...['horizontal','vertical','cross'].flatMap(k=>Array.from({length:6},(_,i)=>'assets/'+k+'-'+i+'.png'))])];
+const atlasURL='assets/board-atlas-v71.png';
+const atlasSources=[...names,'bomb','helicopter',...['horizontal','vertical','cross'].flatMap(k=>Array.from({length:6},(_,i)=>k+'-'+i)),'psyche',...[0,1,3,4,5].map(i=>'heli-static-'+i)].map(n=>'assets/'+n+'.png');
+const atlasIndex=new Map(atlasSources.map((src,i)=>[src,i]));
+const warmedArtSources=[...new Set([...urls,...heliSkins.flatMap(s=>[s.static,s.body,s.rotor]),...atlasSources,atlasURL])];
 const warmedArt=warmedArtSources.map(src=>{const img=new Image();img.decoding='async';img.src=src;return img;});
 const artReady=Promise.all(warmedArt.map(img=>typeof img.decode==='function'?img.decode().catch(()=>{}):Promise.resolve()));
-
-function recolorHeli(img,target){
- if(target===2)return img.src;
- const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
- const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
- const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),d=pixels.data;
- const hueTargets=[2,0,215,280,49,137];
- function hsl2rgb(h,s,l){const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;let v=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return v.map(k=>(k+m)*255)}
- for(let i=0;i<d.length;i+=4){
-  if(!d[i+3])continue;
-  const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,max=Math.max(r,g,b),min=Math.min(r,g,b),chroma=max-min;
-  if(chroma<.015||max!==b)continue;
-  const hue=60*((r-g)/chroma+4); // Select only the original blue/cyan paint and glass.
-  if(hue<180||hue>263)continue;
-  const l=(max+min)/2,sat=chroma/(1-Math.abs(2*l-1)||1);
-  const w=Math.min(1,Math.max(0,(chroma-.018)/.10))*Math.min(1,(hue-180)/12,(263-hue)/12);
-  const rgb=target===1?hsl2rgb(215,.08,Math.min(.98,.26+l*.86)):hsl2rgb((hueTargets[target]+(hue-220)*.42+360)%360,Math.min(1,sat*.97+.02),Math.min(.95,l+(target===4?(.11*(1-l)):0)));
-  for(let j=0;j<3;j++)d[i+j]=d[i+j]*(1-w)+rgb[j]*w;
- }
- ctx.putImageData(pixels,0,0);return canvas.toDataURL('image/png');
-}
-async function prepareHeliSkins(){
- const inputs=await Promise.all(['assets/helicopter.png','assets/heli-body.png','assets/heli-rotor.png'].map(src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src})));
- for(let c=0;c<6;c++){const [full,body,rotor]=inputs.map(img=>recolorHeli(img,c));heliSkins[c]={static:full,body,rotor}}
-}
 const el=id=>document.getElementById(id), board=el('board'), sprites=el('sprites'), fx=el('fx'), flight=el('flight'), specialFX=el('specialFX');
 for(let i=0;i<SIZE;i++){const c=document.createElement('div');c.className='cell';el('cells').append(c);}
 let state=[],uid=0,busy=false,resolving=false,pending=null,selected=-1,slow=1,chainCount=0,removedCount=0,runRng;
@@ -572,7 +563,20 @@ try{restCtx=restCanvas.getContext?.('2d',{alpha:true})||null}catch{}
 const restImages=new Map(warmedArtSources.map((src,i)=>[src,warmedArt[i]]));
 let restFrame=0,restSize='',restLastPaint=-Infinity,restDraws=0,restPainted=[];
 function sourceOf(p){return p.t===7?heliSkins[p.sourceColor??0]?.static:p.t>=8&&p.t<=10?'assets/'+['horizontal','vertical','cross'][p.t-8]+'-'+(p.sourceColor??0)+'.png':urls[p.t]}
-function validPiece(p){return !!p&&Number.isInteger(p.t)&&p.t>=0&&p.t<urls.length&&!!sourceOf(p)}
+function validPiece(p){return !!p&&Number.isInteger(p.t)&&p.t>=0&&p.t<urls.length&&atlasIndex.has(sourceOf(p))}
+function atlasPosition(src){const i=atlasIndex.get(src);return i===undefined?'0% 0%':(i%8*100/7)+'% '+(Math.floor(i/8)*100/3)+'%'}
+function assignAtlas(el,src){el.style.setProperty('--gp-atlas-position',atlasPosition(src));el.dataset.atlas=String(atlasIndex.get(src));}
+function atlasAvailable(){const im=restImages.get(atlasURL);return !!(im?.complete&&im.naturalWidth===1536&&im.naturalHeight===768)}
+function applyAtlasStatus(){board.classList.toggle?.('gp-atlas-ready',atlasAvailable())}
+const transparentPixel='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+function repairImage(im,src){
+ if(im.dataset.source!==src||(!im.classList.contains('gp-atlas-image')&&typeof im.getAttribute==='function'&&im.getAttribute('src')!==src)){im.dataset.source=src;im.classList.remove('gp-atlas-image');im.src=src;}
+ assignAtlas(im,src);
+ if(im.complete&&im.naturalWidth===0&&atlasAvailable()){
+  im.classList.add('gp-atlas-image');im.src=transparentPixel;
+ }
+}
+
 function scheduleRest(){
  if(busy||restFrame)return;
  if(typeof requestAnimationFrame!=='function')return;
@@ -594,7 +598,15 @@ function restSelection(){
  restSlots.forEach((n,i)=>{if(i===selected)n.classList.add('selected');else n.classList.remove('selected');});
 }
 function paintRest(){
- if(busy||state.length!==SIZE||Array.from({length:SIZE},(_,i)=>state[i]).some(p=>!validPiece(p)))return;
+ if(busy||!state.length)return;
+ // A missing model cell is different from an invisible image. Fill only
+ // invalid cells; never reshuffle, alter a valid special, or grant points.
+ if(state.length!==SIZE||Array.from({length:SIZE},(_,i)=>state[i]).some(p=>!validPiece(p))){
+  state.length=SIZE;
+  for(let i=0;i<SIZE;i++)if(!validPiece(state[i])){state[i]?.node?.remove();state[i]=newPiece(randomType(runRng),i);}
+  syncSprites();
+ }
+ applyAtlasStatus();
  const w=board.clientWidth,h=board.clientHeight;if(!w||!h||stableCells.length!==SIZE)return;
  const dpr=Math.max(1,Math.min(1.75,typeof devicePixelRatio==='number'?devicePixelRatio:1,1400/Math.max(w,h)));
  const W=Math.max(8,Math.round(w*dpr)),H=Math.max(8,Math.round(h*dpr)),size=W+'x'+H;
@@ -607,7 +619,7 @@ function paintRest(){
  let raster=0;
  for(let i=0;i<SIZE;i++){
   const src=sourceOf(state[i]),slot=restSlots[i],cell=stableCells[i],hint=highlighted.has(slot),art='url("'+src+'")';
-  slot.dataset.art=cell.dataset.art=src;
+  slot.dataset.art=cell.dataset.art=src;assignAtlas(slot,src);assignAtlas(cell,src);
   slot.style.setProperty('--gp-art',art);cell.style.setProperty('--gp-stable-art',art);
   if(hint){const other=hintNodes.find(n=>n!==slot),j=restSlots.indexOf(other);if(j>=0){cell.style.setProperty('--hint-x',(col(j)-col(i))*11+'%');cell.style.setProperty('--hint-y',(row(j)-row(i))*11+'%');}cell.classList.add('gp-stable-hint');}else cell.classList.remove('gp-stable-hint');
  }
@@ -639,7 +651,7 @@ function invalidateRest(){scheduleRest();}
 function maintainRest(){
  // Only when the board is stable and not being played. No per-frame redraw,
  // no canvas readback on iOS, no effect on score, timer or tile identity.
- if(!busy&&canInput()&&performance.now()-restLastPaint>1400)paintRest();
+ if(!busy&&canInput()&&performance.now()-restLastPaint>1400){syncSprites();paintRest();}
 }
 if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(invalidateRest);ro.observe(board);}
 
@@ -649,7 +661,7 @@ function position(p,i){
  if(p.node.style.top!==y)p.node.style.top=y;
  if(p.node.style.transform)p.node.style.transform='';
 }
-function newPiece(t,i,sourceColor=selectedColor()){const node=document.createElement('div');node.className=t===6?'piece bomb-piece':t===7?'piece heli-piece':t>=8?'piece special-piece':'piece';node.dataset.type=t;const im=document.createElement('img');im.src=t===7?heliSkins[sourceColor].static:t>=8&&t<=10?'assets/'+['horizontal','vertical','cross'][t-8]+'-'+sourceColor+'.png':urls[t];im.alt='';if(t===7){node.dataset.heliColor=sourceColor;im.alt=colorNames[sourceColor]+' 헬기';}im.draggable=false;node.append(im);sprites.append(node);if(t>=8){node.dataset.specialColor=sourceColor;im.alt=['가로 폭탄','세로 폭탄','십자 폭탄','사이키'][t-8]||'';}const p={t,id:++uid,node,im,...(t>=6?{sourceColor}:{})};position(p,i);return p}
+function newPiece(t,i,sourceColor=selectedColor()){const node=document.createElement('div');node.className=t===6?'piece bomb-piece':t===7?'piece heli-piece':t>=8?'piece special-piece':'piece';node.dataset.type=t;const im=document.createElement('img');const src=sourceOf({t,sourceColor});im.alt='';im.addEventListener('error',()=>{if(!im.classList.contains('gp-atlas-image')&&atlasAvailable()){im.classList.add('gp-atlas-image');im.src=transparentPixel;}scheduleRest();});repairImage(im,src);if(t===7){node.dataset.heliColor=sourceColor;im.alt=colorNames[sourceColor]+' 헬기';}im.draggable=false;node.append(im);sprites.append(node);if(t>=8){node.dataset.specialColor=sourceColor;im.alt=['가로 폭탄','세로 폭탄','십자 폭탄','사이키'][t-8]||'';}const p={t,id:++uid,node,im,...(t>=6?{sourceColor}:{})};position(p,i);return p}
 async function anim(node,frames,duration,easing='ease-out',delay=0,fill='none'){
  const opts={duration:duration*slow,delay:delay*slow,easing,fill};
  const piece=node.classList?.contains?.('piece')||node.parentElement?.classList?.contains?.('piece');
@@ -745,7 +757,7 @@ function syncSprites(){
    const old=p;old.node?.remove();const rebuilt=newPiece(old.t,i,old.sourceColor);
    p=state[i]={...old,node:rebuilt.node,im:rebuilt.im}; 
   }
-  live.add(p.node);position(p,i);
+  live.add(p.node);position(p,i);repairImage(p.im,sourceOf(p));
   if(p.node.style.opacity)p.node.style.opacity='';
   if(p.node.style.visibility)p.node.style.visibility='';
   if(p.node.style.zIndex)p.node.style.zIndex='';
@@ -1227,9 +1239,9 @@ async function dischargeFinale(){
   syncSprites();resolving=false;setBusy(false);
  }
 }
-const skinReady=prepareHeliSkins().then(()=>{heliSkins.forEach(s=>restAsset(s.static))}).catch(e=>{console.warn('헬기 이미지 준비 실패',e)});
+const skinReady=artReady.then(()=>{applyAtlasStatus();});
 return {ready:Promise.all([skinReady,artReady]),
- reset(){resolving=false;newBoard(fresh());log=null;lastError=null;setBusy(false);skinReady.then(()=>{if(!busy&&!started)newBoard(fresh())})},
+ reset(){resolving=false;newBoard(fresh());log=null;lastError=null;setBusy(false);skinReady.then(()=>{if(!busy)paintRest()})},
  activate(){noteActivity();invalidateRest();paintRest()},clearPending(){pending=null;start=null;select(-1);noteActivity()},busy:()=>busy,resolving:()=>resolving,updateHints,hint:showHint,
  cases:[...ruleCases.map(d=>d[0]),'40개 제거 보상 폭탄'],prepare,runPrepared,
  inspect(){return {log,lastError,busy,size:state.filter(Boolean).length,nodeCount:sprites.children.length,unique:new Set(state.map(p=>p?.id)).size,
