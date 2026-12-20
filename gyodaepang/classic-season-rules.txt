@@ -1,0 +1,32 @@
+// Add this block inside the live match /databases/{database}/documents block.
+match /gyodaepang_classic_seasons/{season} {
+  function seasonOne() {
+    return season == 's1' && request.auth != null;
+  }
+  function mine(uid) {
+    return seasonOne() && request.auth.uid == uid;
+  }
+  function nicknameValid(data) {
+    return data.nickname is string && data.nickname.matches('^[가-힣A-Za-z0-9]{2,8}$')
+      && data.nicknameKey is string && data.nicknameKey == data.nickname.lower();
+  }
+  match /players/{uid} {
+    allow get: if mine(uid);
+    allow list: if seasonOne() && request.query.limit <= 10;
+    allow create: if mine(uid)
+      && request.resource.data.keys().hasOnly(['nickname','nicknameKey','best','achievedAt'])
+      && nicknameValid(request.resource.data)
+      && request.resource.data.best == 0 && request.resource.data.achievedAt == request.time
+      && getAfter(/databases/$(database)/documents/gyodaepang_classic_seasons/$(season)/names/$(request.resource.data.nicknameKey)).data.uid == uid;
+    allow update: if mine(uid)
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['best','achievedAt'])
+      && request.resource.data.best is int && request.resource.data.best > resource.data.best
+      && request.resource.data.best <= 9999999 && request.resource.data.achievedAt == request.time;
+  }
+  match /names/{key} {
+    allow get: if seasonOne();
+    allow create: if mine(request.resource.data.uid)
+      && request.resource.data.keys().hasOnly(['uid'])
+      && getAfter(/databases/$(database)/documents/gyodaepang_classic_seasons/$(season)/players/$(request.auth.uid)).data.nicknameKey == key;
+  }
+}
