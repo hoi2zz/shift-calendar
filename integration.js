@@ -38,7 +38,17 @@
     next.setAttribute('data-loading','');
     next.setAttribute('width','100%');next.setAttribute('height','100%');
     next.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;border:0';
-    next.src = './gyodaepang/classic.html?v=classic8' + (qa ? '&qa=1' : '');
+    // Test-only: constrain the iframe to an explicit phone-sized viewport.
+    // Ordinary calendar launches always use the whole available frame.
+    if(qa){
+      const size=/^(\d{3,4})x(\d{3,4})$/.exec(new URLSearchParams(location.search).get('viewport')||'');
+      if(size && +size[1]>=280 && +size[1]<=900 && +size[2]>=340 && +size[2]<=1000){
+        next.style.width='min(100%, '+size[1]+'px)';
+        next.style.height='min(100%, '+size[2]+'px)';
+        next.style.left='50%';next.style.transform='translateX(-50%)';next.style.right='auto';next.style.bottom='auto';
+      }
+    }
+    next.src = './gyodaepang/classic.html?v=classic9' + (qa ? '&qa=1' : '');
     frame = next;
     loading = document.createElement('div');
     loading.className = 'game-frame-loading';loading.setAttribute('role','status');loading.textContent = '교대팡 불러오는 중…';

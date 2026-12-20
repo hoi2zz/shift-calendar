@@ -622,6 +622,80 @@ html,body{overscroll-behavior:none}
 #gp-restart-confirm #restartCancel{background:#e7d9f1;color:#43305f}
 @media(max-height:530px) and (min-aspect-ratio:4/5){#game .game-stage{--board-max:min(62vw,calc(100dvh / 1.68))}}
 @media(prefers-reduced-motion:reduce){#game.fever-active #board::before,#game.fever-active .classic-stars svg,#game.fever-active #timebar{animation:none!important}#gp-fever-banner{animation:none!important}}
+</style><style id="classic9-mobile">
+/* Classic 9: use the iframe's usable viewport, not the physical device height.
+   All visual rows flex within the stage; the square board and sprite geometry
+   remain unchanged. */
+#game .game-stage{
+ --board-max:min(100vw,720px,calc(100dvh / 1.73));
+ width:var(--board-max);
+ height:100dvh;min-height:0;max-height:100dvh;
+ padding:clamp(4px,.7dvh,8px) clamp(5px,1.35vw,12px) clamp(6px,3.8dvh,32px);
+ gap:clamp(3px,.9dvh,7px);
+ justify-content:flex-start;
+}
+#game .classic-hud{
+ --bar-h:min(12.6cqw,calc(20.5cqh - 2.2cqw));
+ --bar-icon:calc(var(--bar-h) + 1.4cqw);
+ --bar-gap:2.4cqw;
+ --score-max:min(21cqw,32cqh);
+ position:relative;display:grid;container-type:size;
+ grid-template-columns:minmax(0,.28fr) minmax(0,.72fr);
+ grid-template-rows:minmax(0,.22fr) minmax(0,.35fr) minmax(0,.43fr);
+ gap:.75cqw;align-items:center;justify-items:center;
+ width:100%;flex:1 1 0;min-height:0;padding:0;
+}
+#game .classic-score-title{
+ grid-column:1/-1;grid-row:1;align-self:center;
+ font-size:min(8.2cqw,18.5cqh);
+ white-space:nowrap;
+}
+#game #score{
+ grid-column:1/-1;grid-row:2;
+ align-self:center;justify-self:center;
+ font-size:min(var(--score-fit,21cqw),var(--score-max),142px);
+ line-height:1;max-width:96%;white-space:nowrap;
+ -webkit-text-stroke:.95cqw #382054;text-shadow:0 .6cqw #ed6b24,0 1cqw #45205c;
+}
+#game #pauseHit,#game #restartHit{
+ top:0; width:9cqw;height:9cqw;min-width:28px;min-height:28px;
+}
+#game #restartHit{right:10.45cqw}
+#game #gp-mascot{
+ grid-column:1;grid-row:3;align-self:center;justify-self:center;
+ width:min(100%,39cqh,calc(var(--bar-h)*2 + var(--bar-gap) + 1.2cqw));
+ height:auto;aspect-ratio:1;max-width:28cqw;max-height:none;
+}
+#game .classic-time{
+ grid-column:2;grid-row:3;align-self:center;
+ width:100%;padding:0 .6cqw 0 calc(var(--bar-icon) / 2);
+ gap:var(--bar-gap);min-width:0;
+}
+#game .classic-timer-track,#game .classic-charge{
+ height:var(--bar-h);box-sizing:border-box;
+}
+#game .classic-clock-icon,#game .classic-charge-wrap img{
+ width:var(--bar-icon);height:var(--bar-icon);
+}
+#game .classic-clock-icon{left:0;top:calc(var(--bar-h) / 2)}
+#game .classic-charge-wrap img{left:calc(var(--bar-icon) / -2);top:50%}
+#game #clock{font-size:clamp(4.6cqw,calc(var(--bar-h) * .57),7.2cqw)}
+#game.fever-active #clock{font-size:clamp(4.4cqw,calc(var(--bar-h) * .5),6.4cqw)}
+/* Large stars with a small gutter for the existing glow animation. */
+#game .classic-stars{
+ --star-size:clamp(7.7cqw,calc(6dvh - 2.8cqw),9.1cqw);
+ height:var(--star-size);flex:0 0 var(--star-size);
+ padding:0 1.6cqw;
+}
+#game .classic-stars svg{width:var(--star-size);height:var(--star-size)}
+/* Keep the urgent warning near the clock without covering the score. */
+#game #warning{font-size:clamp(10px,3.5cqw,26px);right:1.5cqw}
+@media(max-height:530px) and (min-aspect-ratio:4/5){
+ #game .game-stage{--board-max:min(62vw,calc(100dvh / 1.73));padding:3px 5px 6px;gap:3px}
+ #game .classic-hud{--bar-h:min(8.6cqw,calc(20.5cqh - 1.6cqw));--score-max:min(12.4cqw,32cqh);--bar-gap:1.8cqw}
+ #game .classic-score-title{font-size:min(6.1cqw,18.5cqh)}
+ #game .classic-stars{--star-size:7.6cqw}
+}
 </style></head><body><button type="button" id="gp-mute" aria-pressed="false" aria-label="소리 켬">🔊 소리 켬</button><section id="entry"><main id=s><img src="assets/original-a46f96fb4a1caf13.jpg"><img class=logo src="assets/original-860fb4901377158f.png"><img class=girl src="assets/original-76f5c50a3998845b.png"><img class=car src="assets/original-372993b32fecc702.png"><img class=final src="assets/original-2fe2c456fef9f5ff.jpg"><div class=flash></div><img class=start-art src="assets/original-2fe2c456fef9f5ff.jpg" alt=""><button class=start aria-label="PRESS START" onclick="resultView.requestStart()"></button><button class="classic-rank-button" type="button" data-classic-rank>🏆 랭킹</button></main></section><section id="game" hidden><div class="game-stage">
   <div class="classic-hud"><div class="classic-score-title"><span>★</span> SCORE <span>★</span></div><strong id="score">0</strong><button type="button" id="restartHit" aria-label="다시하기">↻</button><button type="button" id="pauseHit" aria-label="일시정지">Ⅱ</button><div class="classic-time"><div class="classic-timer-track" role="progressbar" aria-label="남은 시간" aria-valuemin="0" aria-valuemax="60"><div id="timebar"></div><b id="clock">60초</b></div><div class="classic-clock-icon" aria-hidden="true"><i></i></div><div class="classic-charge-wrap"><img src="assets/classic3-bomb.png" alt="폭탄" aria-hidden="true"><div class="classic-charge" role="progressbar" aria-label="보상 폭탄 게이지" aria-valuemin="0" aria-valuemax="40"><div id="chargeFill"></div></div></div><b id="warning">HURRY UP!</b></div></div><div class="classic-stars" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 40 40"><path d="M20 2 25.7 13.5 38 15.1 29 24 31.2 36 20 30.2 8.8 36 11 24 2 15.1 14.3 13.5Z" fill="#ffae15" stroke="#e47813" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 5 25 15 35 16.5 27.5 24 29 33 20 28 11 33 12.5 24 5 16.5 15 15Z" fill="#ffdc44" stroke="#fff4bb" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 8 22.8 14.5 16.4 14.5Z" fill="#fff9d5"/></svg><svg aria-hidden="true" viewBox="0 0 40 40"><path d="M20 2 25.7 13.5 38 15.1 29 24 31.2 36 20 30.2 8.8 36 11 24 2 15.1 14.3 13.5Z" fill="#ffae15" stroke="#e47813" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 5 25 15 35 16.5 27.5 24 29 33 20 28 11 33 12.5 24 5 16.5 15 15Z" fill="#ffdc44" stroke="#fff4bb" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 8 22.8 14.5 16.4 14.5Z" fill="#fff9d5"/></svg><svg aria-hidden="true" viewBox="0 0 40 40"><path d="M20 2 25.7 13.5 38 15.1 29 24 31.2 36 20 30.2 8.8 36 11 24 2 15.1 14.3 13.5Z" fill="#ffae15" stroke="#e47813" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 5 25 15 35 16.5 27.5 24 29 33 20 28 11 33 12.5 24 5 16.5 15 15Z" fill="#ffdc44" stroke="#fff4bb" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 8 22.8 14.5 16.4 14.5Z" fill="#fff9d5"/></svg><svg aria-hidden="true" viewBox="0 0 40 40"><path d="M20 2 25.7 13.5 38 15.1 29 24 31.2 36 20 30.2 8.8 36 11 24 2 15.1 14.3 13.5Z" fill="#ffae15" stroke="#e47813" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 5 25 15 35 16.5 27.5 24 29 33 20 28 11 33 12.5 24 5 16.5 15 15Z" fill="#ffdc44" stroke="#fff4bb" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 8 22.8 14.5 16.4 14.5Z" fill="#fff9d5"/></svg><svg aria-hidden="true" viewBox="0 0 40 40"><path d="M20 2 25.7 13.5 38 15.1 29 24 31.2 36 20 30.2 8.8 36 11 24 2 15.1 14.3 13.5Z" fill="#ffae15" stroke="#e47813" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 5 25 15 35 16.5 27.5 24 29 33 20 28 11 33 12.5 24 5 16.5 15 15Z" fill="#ffdc44" stroke="#fff4bb" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 8 22.8 14.5 16.4 14.5Z" fill="#fff9d5"/></svg><svg aria-hidden="true" viewBox="0 0 40 40"><path d="M20 2 25.7 13.5 38 15.1 29 24 31.2 36 20 30.2 8.8 36 11 24 2 15.1 14.3 13.5Z" fill="#ffae15" stroke="#e47813" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 5 25 15 35 16.5 27.5 24 29 33 20 28 11 33 12.5 24 5 16.5 15 15Z" fill="#ffdc44" stroke="#fff4bb" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 8 22.8 14.5 16.4 14.5Z" fill="#fff9d5"/></svg><svg aria-hidden="true" viewBox="0 0 40 40"><path d="M20 2 25.7 13.5 38 15.1 29 24 31.2 36 20 30.2 8.8 36 11 24 2 15.1 14.3 13.5Z" fill="#ffae15" stroke="#e47813" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 5 25 15 35 16.5 27.5 24 29 33 20 28 11 33 12.5 24 5 16.5 15 15Z" fill="#ffdc44" stroke="#fff4bb" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 8 22.8 14.5 16.4 14.5Z" fill="#fff9d5"/></svg><svg aria-hidden="true" viewBox="0 0 40 40"><path d="M20 2 25.7 13.5 38 15.1 29 24 31.2 36 20 30.2 8.8 36 11 24 2 15.1 14.3 13.5Z" fill="#ffae15" stroke="#e47813" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 5 25 15 35 16.5 27.5 24 29 33 20 28 11 33 12.5 24 5 16.5 15 15Z" fill="#ffdc44" stroke="#fff4bb" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 8 22.8 14.5 16.4 14.5Z" fill="#fff9d5"/></svg></div>
  <div id="board" aria-label="8×8 경찰 퍼즐판" aria-busy="false"><div id="cells"></div><div id="sprites"></div><div id="fx"></div><div id="specialFX"></div><div id="flight"></div><div id="combo" aria-hidden="true"><span class="combo-caption">콤보 </span><span class="combo-number" id="comboNumber">2!</span></div><div id="gp-fever-banner" hidden aria-hidden="true">FEVER TIME!</div><div id="classic-chain" aria-hidden="true"><span></span><b></b></div></div>
@@ -1111,7 +1185,7 @@ function addScore(count,extra=0,blast=false){
 }
 
 let shownScore=0,targetScore=0,scoreFrame=0,shownCombo=0;
-function setScoreLabel(n){const el=$('score'),v=n.toLocaleString();el.textContent=v;el.style.fontSize='clamp(10px,'+Math.min(10,72/Math.max(1,v.length))+'cqw,74px)'}
+function setScoreLabel(n){const el=$('score'),v=n.toLocaleString();el.textContent=v;el.style.setProperty('--score-fit',Math.min(21,125/Math.max(1,v.length))+'cqw')}
 function animateScore(){
  if(score===targetScore)return;
  if(typeof cancelAnimationFrame==='function')cancelAnimationFrame(scoreFrame);
