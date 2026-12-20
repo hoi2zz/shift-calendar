@@ -38,7 +38,7 @@
     next.setAttribute('data-loading','');
     next.setAttribute('width','100%');next.setAttribute('height','100%');
     next.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;border:0';
-    next.src = './gyodaepang/classic.html?v=classic7r1' + (qa ? '&qa=1' : '');
+    next.src = './gyodaepang/classic.html?v=classic8' + (qa ? '&qa=1' : '');
     frame = next;
     loading = document.createElement('div');
     loading.className = 'game-frame-loading';loading.setAttribute('role','status');loading.textContent = '교대팡 불러오는 중…';
